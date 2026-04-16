@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import ReactMarkdown from "react-markdown";
 import { 
   useGetAnthropicConversation, 
   useCreateAnthropicConversation, 
@@ -238,12 +239,28 @@ export default function ChatArea({ activeConversationId, onConversationCreated }
                         }
                       `}
                     >
-                      {msg.content.split('\n').map((line, j) => (
-                        <React.Fragment key={j}>
-                          {line}
-                          {j < msg.content.split('\n').length - 1 && <br />}
-                        </React.Fragment>
-                      ))}
+                      {isUser ? (
+                        msg.content.split('\n').map((line, j) => (
+                          <React.Fragment key={j}>
+                            {line}
+                            {j < msg.content.split('\n').length - 1 && <br />}
+                          </React.Fragment>
+                        ))
+                      ) : (
+                        <ReactMarkdown
+                          components={{
+                            p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+                            strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
+                            em: ({ children }) => <em className="italic">{children}</em>,
+                            ul: ({ children }) => <ul className="list-disc list-inside space-y-1 mb-2">{children}</ul>,
+                            ol: ({ children }) => <ol className="list-decimal list-inside space-y-1 mb-2">{children}</ol>,
+                            li: ({ children }) => <li>{children}</li>,
+                            code: ({ children }) => <code className="bg-muted/50 rounded px-1 py-0.5 text-xs font-mono">{children}</code>,
+                          }}
+                        >
+                          {msg.content}
+                        </ReactMarkdown>
+                      )}
                     </div>
                     
                     <div className="flex items-center mt-1.5 px-1 opacity-0 group-hover:opacity-100 transition-opacity text-[10px] text-muted-foreground">
@@ -274,12 +291,19 @@ export default function ChatArea({ activeConversationId, onConversationCreated }
                 </div>
                 <div className="flex flex-col max-w-[85%] items-start">
                   <div className="relative px-5 py-3.5 rounded-2xl leading-relaxed text-sm md:text-base bg-card text-card-foreground border border-border/50 rounded-tl-sm shadow-sm">
-                    {streamingResponse.split('\n').map((line, j) => (
-                      <React.Fragment key={j}>
-                        {line}
-                        {j < streamingResponse.split('\n').length - 1 && <br />}
-                      </React.Fragment>
-                    ))}
+                    <ReactMarkdown
+                      components={{
+                        p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+                        strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
+                        em: ({ children }) => <em className="italic">{children}</em>,
+                        ul: ({ children }) => <ul className="list-disc list-inside space-y-1 mb-2">{children}</ul>,
+                        ol: ({ children }) => <ol className="list-decimal list-inside space-y-1 mb-2">{children}</ol>,
+                        li: ({ children }) => <li>{children}</li>,
+                        code: ({ children }) => <code className="bg-muted/50 rounded px-1 py-0.5 text-xs font-mono">{children}</code>,
+                      }}
+                    >
+                      {streamingResponse}
+                    </ReactMarkdown>
                     <span className="inline-block w-1.5 h-4 ml-1 bg-primary/50 animate-pulse align-middle"></span>
                   </div>
                   {isCrisisText(streamingResponse) && (
