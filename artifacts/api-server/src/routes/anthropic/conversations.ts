@@ -1,7 +1,8 @@
-import { Router } from "express";
+import { Router, Request, Response, NextFunction } from "express";
 import { db } from "@workspace/db";
 import { conversations as conversationsTable, messages as messagesTable } from "@workspace/db";
 import { anthropic } from "@workspace/integrations-anthropic-ai";
+import { getAuth } from "@clerk/express";
 import {
   CreateAnthropicConversationBody,
   GetAnthropicConversationParams,
@@ -10,7 +11,7 @@ import {
   SendAnthropicMessageParams,
   SendAnthropicMessageBody,
 } from "@workspace/api-zod";
-import { eq, asc } from "drizzle-orm";
+import { eq, and, asc } from "drizzle-orm";
 
 const router = Router();
 
@@ -35,15 +36,31 @@ Rules:
 
 Crisis keywords to watch for: "end it all", "can't go on", "no point", "want to die", "kill myself", "hurt myself", "self-harm". If detected, always gently acknowledge their pain and provide crisis resources before anything else.`;
 
+function requireAuth(req: Request, res: Response, next: NextFunction): void {
+  const auth = getAuth(req);
+  const userId = auth?.userId;
+  if (!userId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  (req as any).userId = userId;
+  next();
+}
+
+router.use(requireAuth);
+
 router.get("/", async (req, res) => {
-  const conversations = await db
+  const userId = (req as any).userId as string;
+  const convs = await db
     .select()
     .from(conversationsTable)
+    .where(eq(conversationsTable.userId, userId))
     .orderBy(asc(conversationsTable.createdAt));
-  res.json(conversations);
+  res.json(convs);
 });
 
 router.post("/", async (req, res) => {
+  const userId = (req as any).userId as string;
   const parsed = CreateAnthropicConversationBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid request body" });
@@ -52,13 +69,14 @@ router.post("/", async (req, res) => {
 
   const [conversation] = await db
     .insert(conversationsTable)
-    .values({ title: parsed.data.title })
+    .values({ title: parsed.data.title, userId })
     .returning();
 
   res.status(201).json(conversation);
 });
 
 router.get("/:id", async (req, res) => {
+  const userId = (req as any).userId as string;
   const parsed = GetAnthropicConversationParams.safeParse({
     id: Number(req.params.id),
   });
@@ -70,7 +88,7 @@ router.get("/:id", async (req, res) => {
   const conversation = await db
     .select()
     .from(conversationsTable)
-    .where(eq(conversationsTable.id, parsed.data.id))
+    .where(and(eq(conversationsTable.id, parsed.data.id), eq(conversationsTable.userId, userId)))
     .limit(1);
 
   if (!conversation[0]) {
@@ -88,6 +106,7 @@ router.get("/:id", async (req, res) => {
 });
 
 router.delete("/:id", async (req, res) => {
+  const userId = (req as any).userId as string;
   const parsed = DeleteAnthropicConversationParams.safeParse({
     id: Number(req.params.id),
   });
@@ -99,7 +118,7 @@ router.delete("/:id", async (req, res) => {
   const conversation = await db
     .select()
     .from(conversationsTable)
-    .where(eq(conversationsTable.id, parsed.data.id))
+    .where(and(eq(conversationsTable.id, parsed.data.id), eq(conversationsTable.userId, userId)))
     .limit(1);
 
   if (!conversation[0]) {
@@ -119,11 +138,23 @@ router.delete("/:id", async (req, res) => {
 });
 
 router.get("/:id/messages", async (req, res) => {
+  const userId = (req as any).userId as string;
   const parsed = ListAnthropicMessagesParams.safeParse({
     id: Number(req.params.id),
   });
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid ID" });
+    return;
+  }
+
+  const conversation = await db
+    .select()
+    .from(conversationsTable)
+    .where(and(eq(conversationsTable.id, parsed.data.id), eq(conversationsTable.userId, userId)))
+    .limit(1);
+
+  if (!conversation[0]) {
+    res.status(404).json({ error: "Not found" });
     return;
   }
 
@@ -137,6 +168,7 @@ router.get("/:id/messages", async (req, res) => {
 });
 
 router.post("/:id/messages", async (req, res) => {
+  const userId = (req as any).userId as string;
   const paramsParsed = SendAnthropicMessageParams.safeParse({
     id: Number(req.params.id),
   });
@@ -153,7 +185,7 @@ router.post("/:id/messages", async (req, res) => {
   const conversation = await db
     .select()
     .from(conversationsTable)
-    .where(eq(conversationsTable.id, conversationId))
+    .where(and(eq(conversationsTable.id, conversationId), eq(conversationsTable.userId, userId)))
     .limit(1);
 
   if (!conversation[0]) {
