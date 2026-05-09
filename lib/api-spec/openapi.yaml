@@ -12,6 +12,10 @@ tags:
     description: Health operations
   - name: anthropic
     description: Anthropic AI chat operations
+  - name: mood
+    description: Mood tracking operations
+  - name: support
+    description: Crisis support and network operations
 paths:
   /healthz:
     get:
@@ -141,6 +145,166 @@ paths:
           description: SSE stream of assistant response chunks
           content:
             text/event-stream: {}
+  /support/contacts:
+    get:
+      operationId: listSupportContacts
+      tags: [support]
+      summary: List all support contacts
+      responses:
+        "200":
+          description: List of contacts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SupportContact"
+    post:
+      operationId: addSupportContact
+      tags: [support]
+      summary: Add a new support contact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSupportContactBody"
+      responses:
+        "201":
+          description: Created contact
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportContact"
+  /support/contacts/{id}:
+    delete:
+      operationId: deleteSupportContact
+      tags: [support]
+      summary: Delete a support contact
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+  /support/settings:
+    get:
+      operationId: getCrisisSettings
+      tags: [support]
+      summary: Get crisis settings
+      responses:
+        "200":
+          description: Crisis settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CrisisSettings"
+    patch:
+      operationId: updateCrisisSettings
+      tags: [support]
+      summary: Update crisis settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCrisisSettingsBody"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CrisisSettings"
+  /emergency/send-alert:
+    post:
+      operationId: sendEmergencyAlert
+      tags: [support]
+      summary: Trigger emergency alert
+      responses:
+        "200":
+          description: Alert status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmergencyAlertResponse"
+  /emergency/check-crisis:
+    post:
+      operationId: checkCrisis
+      tags: [support]
+      summary: Check text for crisis keywords
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckCrisisBody"
+      responses:
+        "200":
+          description: Crisis check result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckCrisisResponse"
+  /mood/history:
+    get:
+      operationId: getMoodHistory
+      tags: [mood]
+      summary: Get mood history
+      responses:
+        "200":
+          description: List of mood entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MoodEntry"
+  /mood/add:
+    post:
+      operationId: addMoodEntry
+      tags: [mood]
+      summary: Add a new mood entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddMoodEntryBody"
+      responses:
+        "201":
+          description: Created mood entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MoodEntry"
+  /mood/analytics:
+    get:
+      operationId: getMoodAnalytics
+      tags: [mood]
+      summary: Get mood analytics
+      responses:
+        "200":
+          description: Mood analytics data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MoodAnalytics"
+  /mood/insights:
+    get:
+      operationId: getMoodInsights
+      tags: [mood]
+      summary: Get mood insights
+      responses:
+        "200":
+          description: Mood insights data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MoodInsights"
 components:
   schemas:
     HealthStatus:
@@ -224,3 +388,227 @@ components:
           type: string
       required:
         - error
+    MoodEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        mood:
+          type: string
+        note:
+          type: string
+        stressLevel:
+          type: integer
+        sleepHours:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - mood
+        - stressLevel
+        - sleepHours
+        - createdAt
+    AddMoodEntryBody:
+      type: object
+      properties:
+        mood:
+          type: string
+        note:
+          type: string
+        stressLevel:
+          type: integer
+        sleepHours:
+          type: integer
+      required:
+        - mood
+        - stressLevel
+        - sleepHours
+    MoodAnalytics:
+      type: object
+      properties:
+        weeklyTrend:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+              moodScore:
+                type: number
+        moodFrequency:
+          type: array
+          items:
+            type: object
+            properties:
+              mood:
+                type: string
+              count:
+                type: integer
+        stressGraph:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+              level:
+                type: integer
+        sleepVsMood:
+          type: array
+          items:
+            type: object
+            properties:
+              sleepHours:
+                type: integer
+              moodScore:
+                type: number
+      required:
+        - weeklyTrend
+        - moodFrequency
+        - stressGraph
+        - sleepVsMood
+    MoodInsights:
+      type: object
+      properties:
+        insights:
+          type: array
+          items:
+            type: string
+        streak:
+          type: integer
+        dailySummary:
+          type: string
+      required:
+        - insights
+        - streak
+        - dailySummary
+    SupportContact:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        relationship:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        imageUrl:
+          type: string
+        type:
+          type: string
+          enum: [friend, family, professional]
+        specialization:
+          type: string
+        location:
+          type: string
+        isEmergency:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - relationship
+        - phone
+        - type
+        - isEmergency
+        - createdAt
+    CreateSupportContactBody:
+      type: object
+      properties:
+        name:
+          type: string
+        relationship:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        imageUrl:
+          type: string
+        type:
+          type: string
+          enum: [friend, family, professional]
+        specialization:
+          type: string
+        location:
+          type: string
+        isEmergency:
+          type: boolean
+      required:
+        - name
+        - relationship
+        - phone
+        - type
+    CrisisSettings:
+      type: object
+      properties:
+        userId:
+          type: string
+        alertsEnabled:
+          type: boolean
+        alertSensitivity:
+          type: integer
+        autoAlertInactivity:
+          type: boolean
+        silentSos:
+          type: boolean
+        locationSharing:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - userId
+        - alertsEnabled
+        - alertSensitivity
+        - autoAlertInactivity
+        - silentSos
+        - locationSharing
+        - updatedAt
+    UpdateCrisisSettingsBody:
+      type: object
+      properties:
+        alertsEnabled:
+          type: boolean
+        alertSensitivity:
+          type: integer
+        autoAlertInactivity:
+          type: boolean
+        silentSos:
+          type: boolean
+        locationSharing:
+          type: boolean
+    EmergencyAlertResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        contactCount:
+          type: integer
+      required:
+        - success
+        - message
+        - contactCount
+    CheckCrisisBody:
+      type: object
+      properties:
+        text:
+          type: string
+      required:
+        - text
+    CheckCrisisResponse:
+      type: object
+      properties:
+        isCrisis:
+          type: boolean
+      required:
+        - isCrisis

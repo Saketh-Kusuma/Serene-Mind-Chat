@@ -9,7 +9,11 @@ export default function Landing() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <header className="flex items-center justify-between px-8 py-5 border-b border-border/30">
-        <div className="flex items-center gap-3">
+        <div 
+          className="flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity"
+          onClick={() => setLocation("/")}
+          data-testid="logo-link"
+        >
           <div className="bg-primary/15 p-2 rounded-full text-primary">
             <Leaf size={22} strokeWidth={1.5} />
           </div>

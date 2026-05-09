@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useListAnthropicConversations, useDeleteAnthropicConversation, getListAnthropicConversationsQueryKey } from "@workspace/api-client-react";
-import { Leaf, Plus, Trash2, LogOut } from "lucide-react";
+import { Leaf, Plus, Trash2, LogOut, Settings, BarChart2, HeartHandshake, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { useClerk, useUser } from "@clerk/react";
+import { useLocation } from "wouter";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,6 +25,7 @@ interface SidebarProps {
 
 export default function Sidebar({ activeConversationId, onSelectConversation }: SidebarProps) {
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
   const { data: conversations, isLoading } = useListAnthropicConversations();
   const deleteConversation = useDeleteAnthropicConversation();
   const { signOut } = useClerk();
@@ -48,21 +50,52 @@ export default function Sidebar({ activeConversationId, onSelectConversation }: 
 
   return (
     <div className="w-72 bg-sidebar border-r border-sidebar-border flex flex-col h-full shrink-0">
-      <div className="p-4 flex items-center gap-3 text-sidebar-foreground border-b border-sidebar-border/50 shrink-0">
+      <div 
+        className="p-4 flex items-center gap-3 text-sidebar-foreground border-b border-sidebar-border/50 shrink-0 cursor-pointer hover:bg-sidebar-accent/30 transition-colors duration-200"
+        onClick={() => onSelectConversation(null)}
+        data-testid="logo-link"
+      >
         <div className="bg-primary/20 p-2 rounded-full text-primary">
           <Leaf size={24} strokeWidth={1.5} />
         </div>
         <h1 className="font-semibold text-lg tracking-tight">Serene Mind</h1>
       </div>
 
-      <div className="p-4 shrink-0">
+      <div className="p-4 shrink-0 space-y-2">
         <Button
-          onClick={() => onSelectConversation(null)}
-          className="w-full justify-start gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-medium shadow-none h-11"
+          onClick={() => {
+            onSelectConversation(null);
+            setLocation("/chat");
+          }}
+          className="w-full justify-start gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-medium shadow-none h-11 rounded-xl"
           data-testid="button-new-conversation"
         >
           <Plus size={18} />
           New Sanctuary
+        </Button>
+        <Button
+          onClick={() => {
+            onSelectConversation(null);
+            setLocation("/mood-tracker");
+          }}
+          variant="ghost"
+          className="w-full justify-start gap-2 text-sidebar-foreground/70 hover:text-primary hover:bg-primary/10 font-medium h-11 rounded-xl transition-all"
+          data-testid="button-mood-tracker"
+        >
+          <BarChart2 size={18} />
+          Mood Tracker
+        </Button>
+        <Button
+          onClick={() => {
+            onSelectConversation(null);
+            setLocation("/support-network");
+          }}
+          variant="ghost"
+          className="w-full justify-start gap-2 text-sidebar-foreground/70 hover:text-primary hover:bg-primary/10 font-medium h-11 rounded-xl transition-all text-red-500 hover:text-red-600 hover:bg-red-50"
+          data-testid="button-support-network"
+        >
+          <HeartHandshake size={18} />
+          Support Network
         </Button>
       </div>
 
@@ -113,26 +146,44 @@ export default function Sidebar({ activeConversationId, onSelectConversation }: 
         )}
       </div>
 
-      <div className="p-3 border-t border-sidebar-border/50 shrink-0">
-        <div className="flex items-center gap-3 px-2 py-2 rounded-lg">
-          <div className="w-8 h-8 rounded-full bg-primary/15 flex items-center justify-center text-primary text-sm font-semibold shrink-0">
+      <div className="px-4 pb-4">
+        <Button
+          onClick={() => setLocation("/support-network?tab=helplines")}
+          className="w-full justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-bold shadow-lg h-12 rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98]"
+          data-testid="button-sos"
+        >
+          <ShieldAlert size={20} className="animate-pulse" />
+          EMERGENCY SOS
+        </Button>
+      </div>
+
+      <div className="p-3 border-t border-sidebar-border/50 shrink-0 space-y-1">
+        <button
+          onClick={() => setLocation("/profile")}
+          className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-sidebar-accent/50 transition-colors group"
+          data-testid="button-profile"
+        >
+          <div className="w-8 h-8 rounded-full bg-primary/15 flex items-center justify-center text-primary text-sm font-semibold shrink-0 group-hover:bg-primary/25 transition-colors">
             {displayName[0]?.toUpperCase()}
           </div>
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 text-left">
             <p className="text-sm font-medium text-sidebar-foreground truncate">{displayName}</p>
-            <p className="text-[11px] text-sidebar-foreground/50 truncate">
-              {user?.emailAddresses?.[0]?.emailAddress}
+            <p className="text-[10px] text-sidebar-foreground/50 truncate">
+              View Profile
             </p>
           </div>
-          <button
-            onClick={() => signOut({ redirectUrl: "/" })}
-            className="p-1.5 text-sidebar-foreground/40 hover:text-sidebar-foreground hover:bg-sidebar-accent/50 rounded-md transition-colors shrink-0"
-            title="Sign out"
-            data-testid="button-sign-out"
-          >
-            <LogOut size={16} />
-          </button>
-        </div>
+          <Settings size={16} className="text-sidebar-foreground/40 group-hover:text-sidebar-foreground transition-colors" />
+        </button>
+
+        <button
+          onClick={() => signOut({ redirectUrl: "/" })}
+          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sidebar-foreground/60 hover:text-destructive hover:bg-destructive/5 transition-colors"
+          title="Sign out"
+          data-testid="button-sign-out"
+        >
+          <LogOut size={16} />
+          <span className="text-xs font-medium">Sign out from Sanctuary</span>
+        </button>
       </div>
 
       <AlertDialog open={!!conversationToDelete} onOpenChange={(open) => !open && setConversationToDelete(null)}>

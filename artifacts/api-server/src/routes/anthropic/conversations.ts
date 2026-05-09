@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { db } from "@workspace/db";
 import { conversations as conversationsTable, messages as messagesTable } from "@workspace/db";
-import { anthropic } from "@workspace/integrations-anthropic-ai";
+import { openai } from "@workspace/integrations-anthropic-ai";
 import { getAuth } from "@clerk/express";
 import {
   CreateAnthropicConversationBody,
@@ -217,20 +217,22 @@ router.post("/:id/messages", async (req, res) => {
   let fullResponse = "";
 
   try {
-    const stream = anthropic.messages.stream({
-      model: "claude-sonnet-4-6",
+    const model = process.env.LMSTUDIO_MODEL ?? "llama-3.2-3b-instruct";
+    const stream = await openai.chat.completions.create({
+      model,
       max_tokens: 8192,
-      system: SERENE_MIND_SYSTEM_PROMPT,
-      messages: chatMessages,
+      stream: true,
+      messages: [
+        { role: "system", content: SERENE_MIND_SYSTEM_PROMPT },
+        ...chatMessages,
+      ],
     });
 
-    for await (const event of stream) {
-      if (
-        event.type === "content_block_delta" &&
-        event.delta.type === "text_delta"
-      ) {
-        fullResponse += event.delta.text;
-        res.write(`data: ${JSON.stringify({ content: event.delta.text })}\n\n`);
+    for await (const chunk of stream) {
+      const text = chunk.choices[0]?.delta?.content;
+      if (text) {
+        fullResponse += text;
+        res.write(`data: ${JSON.stringify({ content: text })}\n\n`);
       }
     }
 

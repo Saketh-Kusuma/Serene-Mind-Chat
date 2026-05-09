@@ -7,6 +7,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
 import Landing from "@/pages/Landing";
+import Profile from "@/pages/Profile";
+import MoodTrackerPage from "@/pages/MoodTrackerPage";
+import SupportNetworkPage from "@/pages/SupportNetworkPage";
 
 const queryClient = new QueryClient();
 
@@ -25,8 +28,6 @@ if (!clerkPubKey) {
 }
 
 function SignInPage() {
-  // To update login providers, app branding, or OAuth settings use the Auth
-  // pane in the workspace toolbar. More information can be found in the Replit docs.
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
       <SignIn
@@ -40,8 +41,6 @@ function SignInPage() {
 }
 
 function SignUpPage() {
-  // To update login providers, app branding, or OAuth settings use the Auth
-  // pane in the workspace toolbar. More information can be found in the Replit docs.
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
       <SignUp
@@ -72,6 +71,45 @@ function ChatRoute() {
     <>
       <Show when="signed-in">
         <Home />
+      </Show>
+      <Show when="signed-out">
+        <Redirect to="/" />
+      </Show>
+    </>
+  );
+}
+
+function ProfileRoute() {
+  return (
+    <>
+      <Show when="signed-in">
+        <Profile />
+      </Show>
+      <Show when="signed-out">
+        <Redirect to="/" />
+      </Show>
+    </>
+  );
+}
+
+function MoodTrackerRoute() {
+  return (
+    <>
+      <Show when="signed-in">
+        <MoodTrackerPage />
+      </Show>
+      <Show when="signed-out">
+        <Redirect to="/" />
+      </Show>
+    </>
+  );
+}
+
+function SupportNetworkRoute() {
+  return (
+    <>
+      <Show when="signed-in">
+        <SupportNetworkPage />
       </Show>
       <Show when="signed-out">
         <Redirect to="/" />
@@ -115,6 +153,9 @@ function ClerkProviderWithRoutes() {
           <Switch>
             <Route path="/" component={HomeRedirect} />
             <Route path="/chat" component={ChatRoute} />
+            <Route path="/profile" component={ProfileRoute} />
+            <Route path="/mood-tracker" component={MoodTrackerRoute} />
+            <Route path="/support-network" component={SupportNetworkRoute} />
             <Route path="/sign-in/*?" component={SignInPage} />
             <Route path="/sign-up/*?" component={SignUpPage} />
             <Route component={NotFound} />
